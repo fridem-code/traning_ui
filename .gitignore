@@ -1,0 +1,20 @@
+# Wails — генерируется автоматически при wails dev
+frontend/wailsjs/
+
+# Собранное приложение
+build/bin/
+
+# Frontend — зависимости и сборка
+frontend/node_modules/
+frontend/dist/
+
+# Go
+*.exe
+*.test
+
+# Данные пользователя — у каждого свои
+data/tasks.json
+
+# OS
+.DS_Store
+Thumbs.db

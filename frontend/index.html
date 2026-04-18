@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo App</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+  <!-- Alpine.js: реактивность без фреймворка -->
+  <!-- <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script> -->
+  <!-- Наша логика (загружается после Alpine) -->
+  <!-- <script defer src="/app.js"></script> -->
+   <script type="module">
+  import Alpine from 'https://unpkg.com/alpinejs@3.14.1/dist/module.esm.js';
+  import './app.js';
+  window.Alpine = Alpine;
+  Alpine.start();
+  </script>
+</head>
+<body>
+
+<div
+  x-data="todoApp"
+  class="flex flex-col h-screen"
+  style="background: var(--bg-base); color: var(--text-primary);"
+>
+
+  <!-- ─── Шапка (drag region для Wails) ─── -->
+  <header
+    class="drag-region flex items-center justify-between px-6 py-4 border-b"
+    style="border-color: var(--border); background: var(--bg-surface);"
+  >
+    <div class="flex items-center gap-3">
+      <!-- Иконка -->
+      <span class="text-xl" style="color: var(--accent);">■</span>
+      <span class="font-bold tracking-widest text-sm uppercase">Todo</span>
+    </div>
+
+    <!-- Счётчик задач -->
+    <div class="flex gap-4 text-xs" style="color: var(--text-muted);">
+      <span>всего: <strong x-text="totalCount" style="color: var(--text-primary);"></strong></span>
+      <span>активных: <strong x-text="activeCount" style="color: var(--accent);"></strong></span>
+      <span>готово: <strong x-text="doneCount"></strong></span>
+    </div>
+  </header>
+
+  <!-- ─── Поле ввода ─── -->
+  <div
+    class="px-6 py-4 border-b"
+    style="border-color: var(--border); background: var(--bg-surface);"
+  >
+    <div class="flex gap-2">
+      <input
+        type="text"
+        x-model="newTitle"
+        @keydown="handleKeydown"
+        placeholder="Новая задача... (Enter)"
+        class="flex-1 px-4 py-2 rounded text-sm outline-none transition-all"
+        style="
+          background: var(--bg-elevated);
+          border: 1px solid var(--border);
+          color: var(--text-primary);
+        "
+        :style="newTitle ? 'border-color: var(--accent)' : ''"
+      />
+      <button
+        @click="addTask"
+        class="px-5 py-2 rounded text-sm font-bold tracking-wide transition-all cursor-pointer"
+        style="background: var(--accent); color: #000;"
+        :disabled="!newTitle.trim()"
+        :style="!newTitle.trim() ? 'opacity: 0.4; cursor: not-allowed;' : 'opacity: 1;'"
+      >
+        + ДОБАВИТЬ
+      </button>
+    </div>
+  </div>
+
+  <!-- ─── Фильтры ─── -->
+  <div
+    class="flex gap-1 px-6 py-3 border-b"
+    style="border-color: var(--border);"
+  >
+    <template x-for="f in ['all', 'active', 'done']" :key="f">
+      <button
+        @click="filter = f"
+        class="px-3 py-1 rounded text-xs uppercase tracking-widest transition-all cursor-pointer"
+        :style="filter === f
+          ? 'background: var(--accent); color: #000; font-weight: 700;'
+          : 'background: transparent; color: var(--text-muted);'"
+        x-text="f === 'all' ? 'Все' : f === 'active' ? 'Активные' : 'Готово'"
+      ></button>
+    </template>
+  </div>
+
+  <!-- ─── Список задач ─── -->
+  <main class="flex-1 overflow-y-auto px-6 py-4 space-y-2">
+
+    <!-- Загрузка -->
+    <div x-show="loading" class="flex justify-center py-10" style="color: var(--text-muted);">
+      <span class="text-xs tracking-widest uppercase animate-pulse">Загрузка...</span>
+    </div>
+
+    <!-- Пусто -->
+    <div
+      x-show="!loading && filteredTasks.length === 0"
+      class="flex flex-col items-center justify-center py-16 gap-2"
+    >
+      <span class="text-4xl opacity-20">○</span>
+      <span class="text-xs tracking-widest uppercase" style="color: var(--text-muted);">
+        Задач нет
+      </span>
+    </div>
+
+    <!-- Задачи -->
+    <template x-for="task in filteredTasks" :key="task.id">
+      <div
+        class="task-enter flex items-center gap-3 px-4 py-3 rounded transition-all group"
+        style="background: var(--bg-surface); border: 1px solid var(--border);"
+        :style="task.done ? 'border-color: transparent; opacity: 0.5;' : ''"
+      >
+
+        <!-- Чекбокс / статус -->
+        <button
+          @click="toggleTask(task.id)"
+          class="flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all cursor-pointer"
+          :style="task.done
+            ? 'background: var(--accent); border-color: var(--accent);'
+            : 'background: transparent; border-color: var(--border);'"
+        >
+          <span x-show="task.done" class="text-black text-xs font-bold">✓</span>
+        </button>
+
+        <!-- Текст задачи -->
+        <span
+          class="flex-1 text-sm"
+          x-text="task.title"
+          :style="task.done ? 'text-decoration: line-through; color: var(--text-muted);' : ''"
+        ></span>
+
+        <!-- Дата создания (показывается при hover) -->
+        <span
+          class="text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+          style="color: var(--text-muted);"
+          x-text="new Date(task.created_at).toLocaleDateString('ru-RU')"
+        ></span>
+
+        <!-- Кнопка удаления -->
+        <button
+          @click="deleteTask(task.id)"
+          class="flex-shrink-0 w-7 h-7 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+          style="color: var(--danger);"
+          title="Удалить"
+        >
+          ✕
+        </button>
+
+      </div>
+    </template>
+  </main>
+
+  <!-- ─── Уведомление об ошибке ─── -->
+  <div
+    x-show="error"
+    x-transition
+    class="fixed bottom-4 right-4 flex items-center gap-3 px-4 py-3 rounded text-sm"
+    style="background: var(--danger); color: #fff; max-width: 320px;"
+  >
+    <span x-text="error" class="flex-1"></span>
+    <button @click="clearError" class="font-bold cursor-pointer">✕</button>
+  </div>
+
+</div>
+
+</body>
+</html>

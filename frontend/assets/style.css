@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Кастомные CSS-переменные для единой темы */
+:root {
+  --bg-base: #111111;
+  --bg-surface: #1a1a1a;
+  --bg-elevated: #222222;
+  --border: #2e2e2e;
+  --text-primary: #f0f0f0;
+  --text-muted: #666666;
+  --accent: #4ade80;        /* зелёный — цвет "выполнено" */
+  --accent-hover: #22c55e;
+  --danger: #f87171;
+  --danger-hover: #ef4444;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  font-size: 14px;
+  height: 100vh;
+  overflow: hidden;
+  /* Убираем стандартную полосу прокрутки ОС, оставляем drag region для Wails */
+  user-select: none;
+}
+
+/* Кастомная полоса прокрутки */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #444; }
+
+/* Анимация появления задачи */
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.task-enter {
+  animation: slideIn 0.2s ease forwards;
+}
+
+/* Анимация удаления */
+@keyframes fadeOut {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(20px); }
+}
+.task-leave {
+  animation: fadeOut 0.15s ease forwards;
+}
+
+/* Drag region для Wails — верхняя полоса */
+.drag-region {
+  --wails-draggable: drag;
+}
+
+/* Фикс поля ввода для тёмной темы */
+input[type="text"] {
+  background: #2a2a2a !important;
+  color: #f0f0f0 !important;
+  border-color: #3a3a3a !important;
+}
+
+input[type="text"]::placeholder {
+  color: #555555 !important;
+}
